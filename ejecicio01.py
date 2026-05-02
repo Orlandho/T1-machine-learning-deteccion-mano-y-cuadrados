@@ -11,10 +11,13 @@ height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 # 2. DEFINICIÓN DE OBJETOS (Ajustados al tamaño del video)
 # sq = [x, y, lado]
 # Colocamos el rojo a la izquierda y el azul a la derecha proporcionalmente
-sq_red = [int(width * 0.1), int(height * 0.4), int(width * 0.12)] 
+sq_red = [int(width * 0.1), int(height * 0.2), int(width * 0.12)]
+sq_red2 = [int(width * 0.1), int(height * 0.6), int(width * 0.12)]
 sq_blue = [int(width * 0.7), int(height * 0.35), int(width * 0.18)]
 
-grabbed = False  # Estado de "agarrado" para el arrastre
+grabbed1 = False  # Estado de "agarrado" para el arrastre del cuadrado 1
+grabbed2 = False  # Estado de "agarrado" para el arrastre del cuadrado 2
+success_achieved = False # Estado de éxito alcanzado
 
 while cap.isOpened():
     ret, frame = cap.read()
@@ -44,22 +47,55 @@ while cap.isOpened():
                 cy = int(M["m01"] / M["m00"]) # Centro Y de la mano
 
                 # LÓGICA DE AGARRE: Si la mano toca el cuadro, se activa el arrastre
-                if (sq_red[0] < cx < sq_red[0] + sq_red[2] and 
-                    sq_red[1] < cy < sq_red[1] + sq_red[2]):
-                    grabbed = True
-                
+                if not grabbed1 and not grabbed2:
+                    dist1 = float('inf')
+                    dist2 = float('inf')
+
+                    center1_x = sq_red[0] + sq_red[2] // 2
+                    center1_y = sq_red[1] + sq_red[2] // 2
+                    if (sq_red[0] < cx < sq_red[0] + sq_red[2] and sq_red[1] < cy < sq_red[1] + sq_red[2]):
+                        dist1 = (cx - center1_x)**2 + (cy - center1_y)**2
+
+                    center2_x = sq_red2[0] + sq_red2[2] // 2
+                    center2_y = sq_red2[1] + sq_red2[2] // 2
+                    if (sq_red2[0] < cx < sq_red2[0] + sq_red2[2] and sq_red2[1] < cy < sq_red2[1] + sq_red2[2]):
+                        dist2 = (cx - center2_x)**2 + (cy - center2_y)**2
+
+                    if dist1 < float('inf') or dist2 < float('inf'):
+                        if dist1 <= dist2:
+                            grabbed1 = True
+                        else:
+                            grabbed2 = True
+
                 # ARRASTRE: El cuadro sigue el movimiento del centro de la mano
-                if grabbed:
+                if grabbed1:
                     sq_red[0] = cx - sq_red[2] // 2
                     sq_red[1] = cy - sq_red[2] // 2
+                elif grabbed2:
+                    sq_red2[0] = cx - sq_red2[2] // 2
+                    sq_red2[1] = cy - sq_red2[2] // 2
 
     # 4. CONDICIÓN DE ÉXITO (Manejo de tipo pinza logrado)
-    # Comprobamos si el centro del cuadro rojo está dentro del área azul
-    center_rx = sq_red[0] + sq_red[2] // 2
-    center_ry = sq_red[1] + sq_red[2] // 2
+    # Comprobamos si el centro de los cuadros rojos está dentro del área azul
+    center1_rx = sq_red[0] + sq_red[2] // 2
+    center1_ry = sq_red[1] + sq_red[2] // 2
+
+    center2_rx = sq_red2[0] + sq_red2[2] // 2
+    center2_ry = sq_red2[1] + sq_red2[2] // 2
     
-    is_inside = (sq_blue[0] < center_rx < sq_blue[0] + sq_blue[2] and
-                 sq_blue[1] < center_ry < sq_blue[1] + sq_blue[2])
+    is_inside1 = (sq_blue[0] < center1_rx < sq_blue[0] + sq_blue[2] and
+                 sq_blue[1] < center1_ry < sq_blue[1] + sq_blue[2])
+
+    is_inside2 = (sq_blue[0] < center2_rx < sq_blue[0] + sq_blue[2] and
+                 sq_blue[1] < center2_ry < sq_blue[1] + sq_blue[2])
+
+    if is_inside1:
+        grabbed1 = False
+
+    if is_inside2:
+        grabbed2 = False
+
+    is_inside = is_inside1 and is_inside2
 
        # 5. DIBUJO DE INTERFAZ Y MENSAJE DE ÉXITO
     # Cuadrado Meta (Azul que cambia a verde al completar)
@@ -67,26 +103,39 @@ while cap.isOpened():
     cv2.rectangle(frame, (sq_blue[0], sq_blue[1]), 
                   (sq_blue[0] + sq_blue[2], sq_blue[1] + sq_blue[2]), color_meta, 3)
 
-    # Cuadrado Móvil (Rojo)
+    # Cuadrado Móvil 1 (Rojo)
     cv2.rectangle(frame, (sq_red[0], sq_red[1]), 
                   (sq_red[0] + sq_red[2], sq_red[1] + sq_red[2]), (0, 0, 255), -1)
 
-    if is_inside:
-        # --- CUADRO NEGRO PARA EL TEXTO ---
+    # Cuadrado Móvil 2 (Rojo)
+    cv2.rectangle(frame, (sq_red2[0], sq_red2[1]),
+                  (sq_red2[0] + sq_red2[2], sq_red2[1] + sq_red2[2]), (0, 0, 255), -1)
+
+    if is_inside and not success_achieved:
+        success_achieved = True
+
+    if success_achieved:
+        # --- CUADRO NEGRO PARA EL TEXTO AL CENTRO ---
         # cv2.rectangle(imagen, (x1, y1), (x2, y2), color, grosor)
-        cv2.rectangle(frame, (40, 25), (570, 75), (0, 0, 0), -1)
+        cv2.rectangle(frame, (width//2 - 300, height//2 - 50), (width//2 + 300, height//2 + 50), (0, 0, 0), -1)
         
         # TEXTO ENCIMA DEL CUADRO
-        cv2.putText(frame, "EXITO: EJERCICIO COMPLETADO", (50, 60), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 3)
+        cv2.putText(frame, "EXITO: EJERCICIO COMPLETADO", (width//2 - 280, height//2 + 15),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 255, 0), 3)
         
-        grabbed = False # Soltar automáticamente al llegar a la meta
+        cv2.imshow("UPN - Terapia de Mano (Ejercicio 01)", frame)
 
-    cv2.imshow("UPN - Terapia de Mano (Ejercicio 01)", frame)
-    
-    # Presionar 'Esc' para cerrar
-    if cv2.waitKey(33) & 0xFF == 27:
-        break
+        # Congelar el video esperando que el usuario presione 'Esc'
+        while True:
+            if cv2.waitKey(33) & 0xFF == 27:
+                break
+        break # Salir del bucle principal del video
+    else:
+        cv2.imshow("UPN - Terapia de Mano (Ejercicio 01)", frame)
+
+        # Presionar 'Esc' para cerrar
+        if cv2.waitKey(33) & 0xFF == 27:
+            break
 
 cap.release()
 cv2.destroyAllWindows()
