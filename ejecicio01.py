@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 
 # 1. CARGA DINÁMICA DEL VIDEO
-cap = cv2.VideoCapture('ejercicio01.mp4')
+cap = cv2.VideoCapture('video para T1 machine learning.mp4')
 
 # Obtener dimensiones reales del video para que los cuadrados se ajusten proporcionalmente
 width  = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
