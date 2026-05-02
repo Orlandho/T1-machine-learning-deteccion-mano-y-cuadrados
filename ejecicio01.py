@@ -79,17 +79,17 @@ while cap.isOpened():
 
     # 4. CONDICIÓN DE ÉXITO (Manejo de tipo pinza logrado)
     # Comprobamos si el centro de los cuadros rojos está dentro del área azul
-    center1_rx = sq_red[0] + sq_red[2] // 2
-    center1_ry = sq_red[1] + sq_red[2] // 2
+    # Verificamos si los cuadrados rojos intersectan con el cuadrado azul
+    # con solo tocar el área (overlap)
+    is_inside1 = (sq_red[0] <= sq_blue[0] + sq_blue[2] and
+                  sq_red[0] + sq_red[2] >= sq_blue[0] and
+                  sq_red[1] <= sq_blue[1] + sq_blue[2] and
+                  sq_red[1] + sq_red[2] >= sq_blue[1])
 
-    center2_rx = sq_red2[0] + sq_red2[2] // 2
-    center2_ry = sq_red2[1] + sq_red2[2] // 2
-    
-    is_inside1 = (sq_blue[0] < center1_rx < sq_blue[0] + sq_blue[2] and
-                 sq_blue[1] < center1_ry < sq_blue[1] + sq_blue[2])
-
-    is_inside2 = (sq_blue[0] < center2_rx < sq_blue[0] + sq_blue[2] and
-                 sq_blue[1] < center2_ry < sq_blue[1] + sq_blue[2])
+    is_inside2 = (sq_red2[0] <= sq_blue[0] + sq_blue[2] and
+                  sq_red2[0] + sq_red2[2] >= sq_blue[0] and
+                  sq_red2[1] <= sq_blue[1] + sq_blue[2] and
+                  sq_red2[1] + sq_red2[2] >= sq_blue[1])
 
     if is_inside1 and not locked1:
         grabbed1 = False
