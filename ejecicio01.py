@@ -17,6 +17,8 @@ sq_blue = [int(width * 0.7), int(height * 0.35), int(width * 0.18)]
 
 grabbed1 = False  # Estado de "agarrado" para el arrastre del cuadrado 1
 grabbed2 = False  # Estado de "agarrado" para el arrastre del cuadrado 2
+locked1 = False   # Estado "fijo" para el cuadrado 1
+locked2 = False   # Estado "fijo" para el cuadrado 2
 success_achieved = False # Estado de éxito alcanzado
 
 while cap.isOpened():
@@ -53,12 +55,12 @@ while cap.isOpened():
 
                     center1_x = sq_red[0] + sq_red[2] // 2
                     center1_y = sq_red[1] + sq_red[2] // 2
-                    if (sq_red[0] < cx < sq_red[0] + sq_red[2] and sq_red[1] < cy < sq_red[1] + sq_red[2]):
+                    if not locked1 and (sq_red[0] < cx < sq_red[0] + sq_red[2] and sq_red[1] < cy < sq_red[1] + sq_red[2]):
                         dist1 = (cx - center1_x)**2 + (cy - center1_y)**2
 
                     center2_x = sq_red2[0] + sq_red2[2] // 2
                     center2_y = sq_red2[1] + sq_red2[2] // 2
-                    if (sq_red2[0] < cx < sq_red2[0] + sq_red2[2] and sq_red2[1] < cy < sq_red2[1] + sq_red2[2]):
+                    if not locked2 and (sq_red2[0] < cx < sq_red2[0] + sq_red2[2] and sq_red2[1] < cy < sq_red2[1] + sq_red2[2]):
                         dist2 = (cx - center2_x)**2 + (cy - center2_y)**2
 
                     if dist1 < float('inf') or dist2 < float('inf'):
@@ -89,13 +91,21 @@ while cap.isOpened():
     is_inside2 = (sq_blue[0] < center2_rx < sq_blue[0] + sq_blue[2] and
                  sq_blue[1] < center2_ry < sq_blue[1] + sq_blue[2])
 
-    if is_inside1:
+    if is_inside1 and not locked1:
         grabbed1 = False
+        locked1 = True
+        # Acomodar al centro del cuadrado azul
+        sq_red[0] = sq_blue[0] + (sq_blue[2] - sq_red[2]) // 2
+        sq_red[1] = sq_blue[1] + (sq_blue[2] - sq_red[2]) // 2
 
-    if is_inside2:
+    if is_inside2 and not locked2:
         grabbed2 = False
+        locked2 = True
+        # Acomodar al centro del cuadrado azul
+        sq_red2[0] = sq_blue[0] + (sq_blue[2] - sq_red2[2]) // 2
+        sq_red2[1] = sq_blue[1] + (sq_blue[2] - sq_red2[2]) // 2
 
-    is_inside = is_inside1 and is_inside2
+    is_inside = locked1 and locked2
 
        # 5. DIBUJO DE INTERFAZ Y MENSAJE DE ÉXITO
     # Cuadrado Meta (Azul que cambia a verde al completar)
